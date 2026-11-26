@@ -1,0 +1,19 @@
+:root { --bg: #0f1419; --panel: #1a222c; --text: #e6edf3; --muted: #8b98a5; --accent: #2f9e8f; --err: #e5534b; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+header, main { max-width: 960px; margin: 0 auto; padding: 16px; }
+h1 { margin: 0; font-size: 1.4rem; }
+h1 span { font-weight: 400; color: var(--muted); font-size: 0.95rem; margin-left: 6px; }
+.note { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+.controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+button { background: var(--accent); color: #fff; border: 0; padding: 10px 16px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: default; }
+.status { color: var(--muted); font-size: 0.9rem; }
+.error { background: rgba(229, 83, 75, 0.15); border: 1px solid var(--err); color: #ffb3ae; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+.stage { position: relative; width: 100%; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; }
+/* Mirror both video and overlay together so the preview feels natural and stays aligned. */
+.stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+.stats { background: var(--panel); border-radius: 10px; padding: 12px; margin: 12px 0; display: grid; gap: 6px; font-size: 0.9rem; }
+details { background: var(--panel); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+summary { cursor: pointer; color: var(--muted); }
+pre { margin: 8px 0 0; font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow: auto; }

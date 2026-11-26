@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>R-SAFE · Start</title>
+  <style>
+    :root { --film:#0d1923; --plate:#13232f; --rule:#253d4e; --bone:#dde7ed; --haze:#8aa0b0; --field:#f3b54a; --ok:#5cc8a8; --fail:#e8604f; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--film); color:var(--bone);
+           font: 15px/1.5 "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { width:min(640px,100%); background:var(--plate); border:1px solid var(--rule); border-radius:14px; padding:28px; }
+    h1 { margin:0 0 2px; font-size:1.6rem; letter-spacing:.02em; }
+    .sub { color:var(--haze); margin:0 0 20px; }
+    .go { display:block; text-align:center; text-decoration:none; font-weight:700; background:var(--field); color:#1d1405; padding:14px 18px; border-radius:8px; }
+    .go:hover { filter:brightness(1.07); }
+    .alt { display:block; text-align:center; margin-top:10px; color:var(--bone); border:1px solid var(--rule); padding:10px 16px; border-radius:8px; text-decoration:none; }
+    .alt:hover { border-color:var(--haze); }
+    h2 { font-size:.95rem; margin:24px 0 8px; }
+    #files { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:4px 14px; font-size:.82rem; color:var(--haze); }
+    #files li::before { content:"\2022  "; }
+    #files li[data-ok="yes"]::before { content:"\2713  "; color:var(--ok); }
+    #files li[data-ok="no"] { color:var(--fail); }
+    #files li[data-ok="no"]::before { content:"\2717  "; }
+    #summary { margin:10px 0 0; font-size:.9rem; }
+    .fine { color:var(--haze); font-size:.8rem; margin-top:20px; }
+    a:focus-visible { outline:2px solid var(--field); outline-offset:2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>R-SAFE</h1>
+    <p class="sub">AI Vision-Based X-Ray Preparation Assistant · Prevent Before Exposure</p>
+
+    <a class="go" id="goDash" href="dashboard.html">Open the dashboard</a>
+    <a class="alt" href="engine-test.html">Phase 1 detection engine test page (debug)</a>
+
+    <h2>Project file check</h2>
+    <ul id="files" aria-live="polite"></ul>
+    <p id="summary" role="status">Checking files…</p>
+
+    <p class="fine">Demonstration prototype, not clinically validated. Video is processed on this device only.
+      Run from <b>http://localhost:8000</b>, not by double-clicking the file.</p>
+  </main>
+
+  <script>
+  (function () {
+    var FILES = ["dashboard.html", "engine-test.html",
+      "css/dashboard.css", "css/report.css", "css/test.css",
+      "js/dashboard.js", "js/engine.js", "js/camera.js", "js/poseModel.js", "js/detector.js", "js/config.js", "js/landmarks.js",
+      "js/exams.js", "js/analysis.js", "js/risk.js", "js/session.js", "js/report.js", "js/test-harness.js"];
+    var list = document.getElementById("files"), summary = document.getElementById("summary");
+    FILES.forEach(function (f) { var li = document.createElement("li"); li.textContent = f; li.id = "f-" + f.replace(/\W/g, "_"); list.appendChild(li); });
+    if (location.protocol === "file:") {
+      summary.style.color = "#e8604f";
+      summary.textContent = "Opened as a file. Start the local server (python -m http.server 8000) and open http://localhost:8000/ instead.";
+      return;
+    }
+    Promise.all(FILES.map(function (f) {
+      return fetch(f, { cache: "no-store" }).then(function (r) { return r.ok; }).catch(function () { return false; })
+        .then(function (ok) { var li = document.getElementById("f-" + f.replace(/\W/g, "_")); li.dataset.ok = ok ? "yes" : "no"; return ok ? null : f; });
+    })).then(function (res) {
+      var missing = res.filter(Boolean);
+      if (!missing.length) { summary.style.color = "#5cc8a8"; summary.textContent = "All " + FILES.length + " project files found."; }
+      else { summary.style.color = "#e8604f"; summary.textContent = "Missing: " + missing.join(", ") + ". Re-copy the complete r-safe folder."; }
+    });
+  })();
+  </script>
+</body>
+</html>

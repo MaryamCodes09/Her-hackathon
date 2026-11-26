@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>R-SAFE · X-ray Preparation Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/report.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M4 10V4h6M22 4h6v6M28 22v6h-6M10 28H4v-6" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <path d="M16 9v14M9 16h14" stroke="currentColor" stroke-width="1.6" opacity=".55"/>
+      </svg>
+      <div>
+        <p class="brand-name">R-SAFE</p>
+        <p class="brand-sub">Prevent Before Exposure</p>
+      </div>
+    </div>
+
+    <div class="exam-switch" role="radiogroup" aria-label="Examination">
+      <button type="button" role="radio" data-exam="chest" aria-checked="true">Chest</button>
+      <button type="button" role="radio" data-exam="hand" aria-checked="false">Hand</button>
+      <button type="button" role="radio" data-exam="skull" aria-checked="false">Skull</button>
+    </div>
+
+    <div class="session">
+      <p id="engineStatus" class="engine-status" data-state="idle" role="status" aria-live="polite">Camera off</p>
+      <button id="startBtn" type="button" class="btn-primary">Start camera</button>
+      <button id="restartBtn" type="button" class="btn-ghost" hidden title="Release the camera and start it again">Restart</button>
+      <button id="stopBtn" type="button" class="btn-ghost" hidden>Stop camera</button>
+    </div>
+  </header>
+
+  <p class="demo-note">
+    Demonstration prototype. Measurements are approximate 2D geometry from a webcam pose model and are not clinically validated.
+    The radiographer stays responsible for positioning. Video is processed on this device only and is never uploaded or recorded.
+    <a href="#about" class="inline-link">About, innovation and limitations</a>
+  </p>
+
+  <main class="layout">
+    <section class="viewer" aria-labelledby="examTitle">
+      <div class="viewer-head">
+        <h1 id="examTitle">Chest PA</h1>
+        <p id="examAssumption">Patient stands facing the camera with shoulders and, ideally, hips in view.</p>
+      </div>
+
+      <div class="stage" id="stage" data-band="none">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div class="field" aria-hidden="true">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <i class="cross-h"></i><i class="cross-v"></i>
+        </div>
+        <!-- Mirrored preview: a patient facing the camera sees their own left on the screen's left, like a mirror. -->
+        <span class="marker marker-left" title="Patient's left side (mirrored preview, patient facing camera)">L</span>
+        <span class="marker marker-right" title="Patient's right side (mirrored preview, patient facing camera)">R</span>
+
+        <div class="stage-message" id="stageMessage">
+          <p class="stage-message-title" id="stageMessageTitle">Camera is off</p>
+          <p id="stageMessageText">Choose an examination, then start the camera. The browser will ask for permission.</p>
+        </div>
+        <p class="stage-banner" id="stageBanner" hidden></p>
+      </div>
+
+      <dl class="telemetry">
+        <div><dt>Pose</dt><dd id="tPose">—</dd></div>
+        <div><dt>Landmarks visible</dt><dd id="tVisible">—</dd></div>
+        <div><dt>Frame rate</dt><dd id="tFps">—</dd></div>
+        <div><dt>Model time</dt><dd id="tInfer">—</dd></div>
+        <div><dt>Processor</dt><dd id="tDelegate">—</dd></div>
+      </dl>
+
+      <section class="panel" aria-labelledby="lmTitle">
+        <div class="panel-head">
+          <h2 id="lmTitle">Landmark visibility</h2>
+          <p class="panel-aside" id="lmSide"></p>
+        </div>
+        <ul class="landmarks" id="landmarkList"></ul>
+        <p class="fine">Bars show the model's visibility score. Required landmarks must reach 50% before the exam is assessed.</p>
+      </section>
+    </section>
+
+    <aside class="readout">
+      <section class="panel risk" aria-labelledby="riskTitle">
+        <div class="panel-head">
+          <h2 id="riskTitle">Positioning risk</h2>
+          <p class="panel-aside">Demo score</p>
+        </div>
+        <div class="risk-row">
+          <p class="risk-score"><span id="riskScore">—</span><span class="risk-of">/100</span></p>
+          <p class="risk-band" id="riskBand" data-band="none">Waiting for camera</p>
+        </div>
+        <div class="scale" aria-hidden="true">
+          <div class="scale-track"><span class="seg low"></span><span class="seg moderate"></span><span class="seg high"></span></div>
+          <span class="scale-marker" id="riskMarker"></span>
+          <div class="scale-ticks"><span>0</span><span>25</span><span>60</span><span>100</span></div>
+        </div>
+        <p class="risk-advice" id="riskAdvice">Start the camera to begin.</p>
+        <details class="breakdown">
+          <summary>How this score is calculated</summary>
+          <p class="fine">Each check has a weight. A warning adds half its weight, a failed check adds all of it, and a check that cannot be measured adds a quarter for uncertainty. The total is capped at 100. These rules are for demonstration and are not clinically derived.</p>
+          <table>
+            <thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Points</th></tr></thead>
+            <tbody id="riskBreakdown"><tr><td colspan="3">No data yet.</td></tr></tbody>
+          </table>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="recTitle">
+        <h2 id="recTitle">Recommendations</h2>
+        <ul class="recs" id="recs"></ul>
+      </section>
+
+      <section class="panel report-panel" aria-labelledby="repTitle">
+        <div class="panel-head">
+          <h2 id="repTitle">Assessment report</h2>
+          <p class="panel-aside">Demo</p>
+        </div>
+        <p class="report-status" id="repStatus">Start the camera to collect examination data.</p>
+        <div class="report-progress" aria-hidden="true"><span id="repProgress"></span></div>
+        <div class="report-actions">
+          <button id="repGenerate" type="button" class="btn-primary" disabled>Generate report</button>
+          <button id="repPreview" type="button" class="btn-ghost" disabled>Preview</button>
+          <button id="repPdf" type="button" class="btn-ghost" disabled>Download PDF</button>
+          <button id="repPrint" type="button" class="btn-ghost" disabled>Print</button>
+        </div>
+        <p class="fine">Built only from this session's measurements. Unavailable values show as Not Measured. No video or images are included.</p>
+        <p class="sr-only" id="repLive" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="mTitle">
+        <h2 id="mTitle">Measurements</h2>
+        <ul class="metrics" id="metrics"><li class="empty">Measurements appear once the patient is detected.</li></ul>
+      </section>
+    </aside>
+  </main>
+
+  <section class="about" id="about" aria-labelledby="aboutTitle">
+    <div class="about-inner">
+      <h2 id="aboutTitle">About R-SAFE · Project innovation</h2>
+      <p class="about-lead">
+        R-SAFE is a pre-exposure checklist that watches posture through an ordinary webcam. It helps a radiographer spot
+        positioning problems <b>before</b> the X-ray is taken, so that fewer images have to be repeated.
+      </p>
+
+      <div class="about-grid">
+        <article>
+          <h3>The problem</h3>
+          <p>Poor positioning (a raised shoulder, a leaning trunk, a rotated head, patient movement) is a common reason for repeat X-rays. Each repeat means extra radiation dose, lost time and cost.</p>
+        </article>
+        <article>
+          <h3>The innovation</h3>
+          <p>Real-time AI pose detection (MediaPipe) runs <b>entirely in the browser</b> with no special hardware, server, account or cost. Each examination (Chest, Hand, Skull) has its own checks, turned into plain advice such as “patient's left shoulder is about 6° higher”, a transparent demo score, and a printable report.</p>
+        </article>
+        <article>
+          <h3>Privacy by design</h3>
+          <p>Video never leaves the device and is never recorded. Reports contain numbers and text only: no images and no patient identity.</p>
+        </article>
+        <article>
+          <h3>Honest limitations</h3>
+          <ul>
+            <li>A demonstration prototype. It is <b>not clinically validated</b> and not a medical device.</li>
+            <li>Thresholds and weights are demonstration values, not clinical standards.</li>
+            <li>2D geometry from one camera: angle, height and distance affect results. Real depth rotation is not measured.</li>
+            <li>Assumes the patient faces the camera. Hand analysis is coarse (pose model, not a finger model).</li>
+            <li>The radiographer always decides. R-SAFE supports that judgement; it never replaces it.</li>
+          </ul>
+        </article>
+      </div>
+
+      <details class="judge" id="judgeGuide">
+        <summary>Judge demonstration guide (about 2 minutes)</summary>
+        <ol>
+          <li><b>Choose an exam</b> at the top (Chest, Hand or Skull) and read the setup tips.</li>
+          <li><b>Start camera</b>, allow access, and wait for the status to read <b>Live</b> (the first start downloads the model).</li>
+          <li><b>Stand straight and still.</b> The skeleton, green lines and a low score appear; “Still for X s” counts up.</li>
+          <li><b>Raise one shoulder or lean.</b> The line turns amber or red, the score rises, and the advice names the patient's left or right side.</li>
+          <li><b>Step out of view or cover a shoulder.</b> The dashboard says what is missing and shows no score instead of guessing.</li>
+          <li><b>Switch exam</b> (Hand or Skull) to see different checks. Switching starts a fresh examination record.</li>
+          <li>After about 5 s of good data, <b>Generate report</b>, review the preview, then <b>Download PDF</b> (choose “Save as PDF”) or <b>Print</b>.</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <dialog id="reportDialog" class="report-dialog" aria-labelledby="rdTitle">
+    <div class="rd-bar">
+      <h2 id="rdTitle">Report preview</h2>
+      <div class="rd-actions">
+        <button id="rdPdf" type="button" class="btn-primary">Download PDF</button>
+        <button id="rdPrint" type="button" class="btn-ghost">Print</button>
+        <button id="rdClose" type="button" class="btn-ghost">Close</button>
+      </div>
+    </div>
+    <p class="rd-hint">Download PDF opens your browser's print dialog. Choose <b>Save as PDF</b> as the destination.</p>
+    <div class="rd-scroll"><div class="paper" id="reportPreview"></div></div>
+  </dialog>
+
+  <div id="reportPrint" aria-hidden="true"></div>
+
+  <div id="bootError" role="alert" hidden></div>
+
+  <script type="module" src="js/dashboard.js"></script>
+
+  <!-- Boot self-check (classic script, independent of the modules above).
+       If the dashboard script cannot start, say why instead of leaving dead buttons. -->
+  <script>
+  (function () {
+    var REQUIRED = [
+      "css/dashboard.css", "css/report.css",
+      "js/dashboard.js", "js/engine.js", "js/camera.js", "js/poseModel.js", "js/detector.js", "js/config.js",
+      "js/landmarks.js", "js/exams.js", "js/analysis.js", "js/risk.js", "js/session.js", "js/report.js"
+    ];
+    var box = document.getElementById("bootError");
+    function show(title, lines) {
+      box.innerHTML = "";
+      var h = document.createElement("strong"); h.textContent = title; box.appendChild(h);
+      lines.forEach(function (t) { var p = document.createElement("p"); p.textContent = t; box.appendChild(p); });
+      box.hidden = false;
+    }
+    if (location.protocol === "file:") {
+      show("This page was opened as a file", [
+        "The dashboard cannot run from file://. Start the local server and open http://localhost:8000/dashboard.html instead.",
+        "In Command Prompt: cd to the r-safe folder, then run: python -m http.server 8000"
+      ]);
+      return;
+    }
+    var done = false;
+    function diagnose() {
+      if (window.__rsafeBoot || done) return;
+      done = true;
+      Promise.all(REQUIRED.map(function (f) {
+        return fetch(f, { cache: "no-store" }).then(function (r) { return r.ok ? null : f + " (HTTP " + r.status + ")"; })
+          .catch(function () { return f + " (not reachable)"; });
+      })).then(function (res) {
+        var missing = res.filter(Boolean);
+        if (missing.length) {
+          show("The dashboard could not start: files are missing", [
+            "Missing or unreachable: " + missing.join(", "),
+            "Re-copy the complete r-safe folder (css and js subfolders included), then reload with Ctrl+F5."
+          ]);
+        } else {
+          show("The dashboard script did not start", [
+            "All files are present, so this is a script error. Press F12, open the Console tab and read the first red message.",
+            "Also try a hard refresh (Ctrl+F5) in case an old copy is cached."
+          ]);
+        }
+      });
+    }
+    var mod = document.querySelector('script[type="module"]');
+    if (mod) mod.addEventListener("error", diagnose);
+    setTimeout(diagnose, 4000);
+  })();
+  </script>
+</body>
+</html>

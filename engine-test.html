@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R-SAFE · Detection Engine Test</title>
+  <link rel="stylesheet" href="css/test.css" />
+</head>
+<body>
+  <header>
+    <h1>R-SAFE <span>Phase 1 · Detection Engine Test</span></h1>
+    <p class="note">Video is processed locally in this browser. Nothing is uploaded or recorded.</p>
+  </header>
+
+  <main>
+    <div class="controls">
+      <button id="startBtn" type="button">Start camera</button>
+      <button id="stopBtn" type="button" disabled>Stop</button>
+      <span id="status" class="status">Idle</span>
+    </div>
+
+    <div id="error" class="error" hidden></div>
+
+    <div class="stage">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="overlay"></canvas>
+    </div>
+
+    <section class="stats">
+      <div><b>Pose:</b> <span id="poseState">–</span></div>
+      <div><b>Visible landmarks:</b> <span id="visibleCount">–</span> / 33</div>
+      <div><b>Missing key landmarks:</b> <span id="missing">–</span></div>
+      <div><b>FPS:</b> <span id="fps">–</span> · <b>Inference:</b> <span id="infer">–</span> ms · <b>Delegate:</b> <span id="delegate">–</span></div>
+    </section>
+
+    <details open>
+      <summary>Key landmark values (x, y normalised 0–1; visibility; presence)</summary>
+      <pre id="keyData">–</pre>
+    </details>
+    <details>
+      <summary>All 33 landmarks</summary>
+      <pre id="allData">–</pre>
+    </details>
+  </main>
+
+  <script type="module" src="js/test-harness.js"></script>
+</body>
+</html>
